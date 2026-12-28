@@ -1,6 +1,7 @@
 import asyncio
 import os
 import random
+from aiohttp import web
 from aiogram import Bot, Dispatcher, F
 from aiogram.types import Message, CallbackQuery, FSInputFile
 from aiogram.utils.keyboard import InlineKeyboardBuilder
@@ -10,7 +11,7 @@ dp = Dispatcher()
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 IMG_DIR = os.path.join(BASE_DIR, "images")
 
-# --- ПЕРСОНАЖИ (оставлены только готовые 5) ---
+# --- ПЕРСОНАЖИ ---
 CHARACTERS = {
     "buster": {
         "name": "Buster",
@@ -319,12 +320,22 @@ async def restart(callback: CallbackQuery):
     await callback.answer()
 
 
+async def start_web():
+    app = web.Application()
+    app.router.add_get("/", lambda request: web.Response(text="Bot is alive"))
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "0.0.0.0", int(os.getenv("PORT", 10000)))
+    await site.start()
+
+
 async def main():
     token = os.getenv("BOT_TOKEN")
     if not token:
         raise ValueError("Нет BOT_TOKEN")
     bot = Bot(token=token)
     print("Бот запущен...")
+    asyncio.create_task(start_web())
     await dp.start_polling(bot)
 
 
